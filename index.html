@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f1e7">
+  <title>Арабский с букв</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="brand" data-view="home" aria-label="На главную"><span class="brand-mark" lang="ar" dir="rtl">ا</span><span>арабский<br><strong>с букв</strong></span></button>
+      <span class="top-caption">ПЕРВЫЕ БУКВЫ · ПЕРВЫЕ СЛОВА</span>
+    </header>
+    <main id="app" aria-live="polite"></main>
+    <nav class="bottom-nav" aria-label="Основные разделы">
+      <button data-view="home"><span class="nav-icon">⌂</span>Главная</button>
+      <button data-view="cards"><span class="nav-icon">▤</span>Карточки</button>
+      <button data-view="lessons"><span class="nav-icon">◫</span>Уроки</button>
+      <button data-view="progress"><span class="nav-icon">◔</span>Прогресс</button>
+    </nav>
+  </div>
+</body>
+</html>
