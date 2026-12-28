@@ -74,7 +74,7 @@ function render() {
     const pictures=['cards','cards','notebook'];
     app.querySelectorAll('.stat').forEach((el,i)=>{const copy=document.createElement('div');while(el.firstChild)copy.append(el.firstChild);el.append(copy);const image=document.createElement('img');image.src=`assets/${pictures[i]}.png`;image.alt='';el.prepend(image);});
   }
-  document.querySelector('.app-shell').className=`app-shell view-${view}`;
+  document.querySelector('.app-shell').className=`app-shell view-${view}${previousView?'':' is-opening'}`;
   if((view==='test'||view==='review') && state.session && state.session.phase!=='result') {
     const meta=app.querySelector('.lead'),heading=app.querySelector('.page-title');
     if(meta&&heading)heading.before(meta);
