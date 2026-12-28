@@ -102,6 +102,13 @@ function similarOptions(id) {
   return [id,...near,...others].slice(0,4);
 }
 function currentQuestion() { return state.session.queue[state.session.index]; }
+function scheduleReturn(s,q,mode) {
+  const distance=2+Math.floor(Math.random()*3);
+  const remaining=s.queue.length-s.index-1;
+  const fillerIds=LETTERS.slice(s.lesson*4,s.lesson*4+4).map(l=>l.id).filter(id=>id!==q.id);
+  for(let i=remaining;i<distance;i++) s.queue.push({id:fillerIds[(i-remaining)%fillerIds.length],mode:(mode+i)%2,base:false,filler:true});
+  s.queue.splice(s.index+1+distance,0,{id:q.id,mode,base:false});
+}
 function optionsFor(q,offset) {
   const ids = similarOptions(q.id);
   const correct = ids.shift();
@@ -122,7 +129,7 @@ function answer(index) {
   const q=currentQuestion(), correct=index===s.optionOffset, stat=state.stats[q.id];
   if (q.base) {s.baseAnswered++; if(correct)s.score++;}
   if (correct) {stat.correct++; stat.streak=Math.min(3,stat.streak+1);}
-  else {stat.errors++; stat.streak=0; const distance=2+Math.floor(Math.random()*3); const insertAt=Math.min(s.index+1+distance,s.queue.length); s.queue.splice(insertAt,0,{id:q.id,mode:q.mode,base:false});}
+  else {stat.errors++; stat.streak=0; scheduleReturn(s,q,q.mode);}
   activeDay(); s.selected=index; s.feedback=correct?'Верно. Можно идти дальше.':`Правильный ответ: ${LETTERS[q.id].name} ${ar(LETTERS[q.id].char)}. Посмотрите на него перед продолжением.`; s.phase='feedback'; save();render();
 }
 function nextQuestion() {
@@ -155,7 +162,7 @@ function answerReview(index) {
   const q=s.queue[s.index],stat=state.stats[q.id],correct=index===s.optionOffset;
   if(correct){stat.correct++;stat.streak=Math.min(3,stat.streak+1);}
   else{stat.errors++;stat.streak=0;}
-  if(stat.streak<3){const distance=2+Math.floor(Math.random()*3);s.queue.splice(Math.min(s.index+1+distance,s.queue.length),0,{id:q.id,mode:1-q.mode,base:false});}
+  if(stat.streak<3 && (!q.filler || !correct)) scheduleReturn(s,q,1-q.mode);
   activeDay();s.selected=index;s.feedback=correct?`Верно. ${stat.streak} из 3 подряд.`:`Правильный ответ: ${LETTERS[q.id].name} ${ar(LETTERS[q.id].char)}.`;s.phase='feedback';save();render();
 }
 function nextReview() {
