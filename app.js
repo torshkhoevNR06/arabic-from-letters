@@ -50,6 +50,8 @@ function hardIds() { return LETTERS.filter(l => state.stats[l.id].errors > 0 && 
 function unlocked(i) { return i === 0 || state.lessons[i-1]; }
 function wordsUnlocked() { return state.lessons[6]; }
 function ar(text, extra='') { return `<span class="arabic ${extra}" lang="ar" dir="rtl">${text}</span>`; }
+function icon(name) { return `<i data-lucide="${name}" aria-hidden="true"></i>`; }
+function lessonRow(i) { return `<button class="lesson-item" data-action="lesson:${i}" aria-label="Урок ${i+1}${state.lessons[i]?', пройден':unlocked(i)?', открыт':', после прошлого теста'}" ${unlocked(i)?'':'disabled'}><span class="lesson-num">${icon('badge')}<span>${i+1}</span></span><span class="lesson-text"><strong>Урок ${i+1}</strong><span class="lesson-chars arabic" lang="ar" dir="rtl">${LETTERS.slice(i*4,i*4+4).map(l=>l.char).join(' ')}</span></span><span class="lesson-end">${icon(state.lessons[i]?'check':unlocked(i)?'play':'lock-keyhole')}</span></button>`; }
 function button(label, action, secondary=false, disabled=false) { return `<button class="${secondary?'button secondary':'button'}" data-action="${action}" ${disabled?'disabled':''}>${label}</button>`; }
 function cardForms(letter) { return `<div class="forms"><div class="form-cell"><small>В начале</small>${ar(letter.initial)}</div><div class="form-cell"><small>В середине</small>${ar(letter.medial)}</div><div class="form-cell"><small>В конце</small>${ar(letter.final)}</div></div>`; }
 function updateNav() { document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.view === (view==='lesson'||view==='test'?'lessons':view))); }
@@ -65,14 +67,33 @@ function render() {
   else if (view === 'exercise') renderExercise();
   else if (view === 'progress') renderProgress();
   app.querySelectorAll('.eyebrow').forEach(el=>el.remove());
+  if(view==='progress') {
+    app.querySelector('.page-title').textContent='Ваш прогресс';
+    app.querySelectorAll('.section-label').forEach((el,i)=>el.textContent=i===0?'Повторить трудные':'Данные на этом устройстве');
+    const pictures=['cards','cards','notebook'];
+    app.querySelectorAll('.stat').forEach((el,i)=>{const copy=document.createElement('div');while(el.firstChild)copy.append(el.firstChild);el.append(copy);const image=document.createElement('img');image.src=`assets/${pictures[i]}.png`;image.alt='';el.prepend(image);});
+  }
+  document.querySelector('.app-shell').className=`app-shell view-${view}`;
+  if((view==='test'||view==='review') && state.session && state.session.phase!=='result') {
+    const meta=app.querySelector('.lead'),heading=app.querySelector('.page-title');
+    if(meta&&heading)heading.before(meta);
+    const symbol=app.querySelector('.question-symbol,.question-name');
+    if(symbol) {const stage=document.createElement('div');stage.className='quiz-stage';symbol.before(stage);stage.append(symbol);stage.parentElement.classList.add('quiz-card');}
+    const feedback=app.querySelector('.feedback');
+    if(feedback) {
+      const s=state.session,q=s.queue[s.index],l=LETTERS[q.id],correct=s.selected===s.optionOffset;
+      feedback.classList.add('with-letter');
+      feedback.innerHTML=`<span class="mini-card">${ar(l.char)}</span><span class="feedback-copy"><strong>${correct?'Верно:':'Правильный ответ:'} <em>${l.name}</em></strong><small>${s.review&&correct?`${state.stats[q.id].streak} из 3 верно подряд.`:'Посмотрите на букву перед продолжением.'}</small></span>`;
+    }
+  }
+  lucide.createIcons({attrs:{'stroke-width':1.75,'aria-hidden':'true'}});
 }
 function renderHome() {
   const completed = state.lessons.filter(Boolean).length;
   const next = state.lessons.findIndex(v => !v);
-  app.innerHTML = `<p class="eyebrow">НАЧНИ С ОДНОЙ БУКВЫ</p><h1 class="page-title">Читать начинается<br>с малого.</h1><p class="lead">Спокойный путь от алфавита к первым десяти словам. Учитесь в своём темпе.</p>
-    <section class="hero"><div class="hero-letter" lang="ar" dir="rtl">${LETTERS[Math.max(0,next)*4+1].char}</div><span class="lesson-meta">Пройдено ${completed} из 7 уроков</span><h2>${completed===7?'Все уроки пройдены':'Урок '+(next+1)+' ждёт вас'}</h2><p>${completed===7?'Попробуйте прочитать первые слова и повторить трудные буквы.':'Четыре буквы, короткие карточки и тест без спешки.'}</p>${button(completed===7?'Открыть слова':'Продолжить урок',completed===7?'words':`lesson:${next}`)}</section>
-    <div class="grid-2"><button class="tile" data-view="cards"><span class="tile-icon">▤</span><strong>Все карточки</strong><small>28 букв и их формы</small></button><button class="tile" data-view="review"><span class="tile-icon">↺</span><strong>Повторить трудные</strong><small>${hardIds().length} букв для тренировки</small></button></div>
-    <p class="section-label">ПОСЛЕ СЕДЬМОГО УРОКА</p><div class="grid-2"><button class="tile" data-view="words" ${wordsUnlocked()?'':'disabled'}><span class="tile-icon">◇</span><strong>Первые слова</strong><small>10 слов с переводом</small></button><button class="tile" data-view="exercise" ${wordsUnlocked()?'':'disabled'}><span class="tile-icon">⌕</span><strong>Найди букву</strong><small>Наше упражнение</small></button></div>`;
+  app.innerHTML = `<section class="hero"><img class="hero-image" src="assets/cards.png" alt=""><h1>Продолжить обучение</h1><h2>${completed===7?'Вы уже читаете':'Урок '+(next+1)}</h2><p>${completed===7?'Первые слова и повторение букв':'4 буквы · карточки и тест'}</p>${button((completed===7?'Открыть слова':'Продолжить')+icon('chevron-right'),completed===7?'words':`lesson:${next}`)}</section>
+    <div class="home-shortcuts"><button class="tile" data-view="cards"><img src="assets/book.png" alt=""><strong>Карточки</strong><small>28 букв и их формы</small></button><button class="tile" data-view="review"><img src="assets/cards.png" alt=""><strong>Повторение</strong><small>${hardIds().length} трудных букв</small></button><button class="tile" data-view="words" ${wordsUnlocked()?'':'disabled'}><img src="assets/notebook.png" alt=""><strong>Слова</strong><small>${wordsUnlocked()?'10 первых слов':'После урока 7'}</small></button></div>
+    <h2 class="home-section-title">Ваши уроки</h2><div class="lesson-list">${[Math.max(0,next),Math.min(6,Math.max(0,next)+1)].filter((v,i,a)=>a.indexOf(v)===i).map(lessonRow).join('')}</div><button class="button secondary exercise-link" data-view="exercise" ${wordsUnlocked()?'':'disabled'}>${icon('scan-search')} Найди букву в слове</button><p class="home-note">Пройдено ${completed} из 7 уроков. Прогресс хранится на этом устройстве.</p>`;
 }
 function renderCards() {
   const l = LETTERS[cardIndex];
@@ -81,7 +102,7 @@ function renderCards() {
     <div class="card-controls"><button class="small-button secondary" data-action="card-prev" ${cardIndex===0?'disabled':''}>← Назад</button><span class="counter">${cardIndex+1} / 28</span><button class="small-button" data-action="card-next" ${cardIndex===27?'disabled':''}>Дальше →</button></div>`;
 }
 function renderLessons() {
-  app.innerHTML = `<p class="eyebrow">7 УРОКОВ · ПО 4 БУКВЫ</p><h1 class="page-title">Уроки</h1><p class="lead">Следующий урок открывается после 10 верных ответов из 12.</p><div class="lesson-list">${Array.from({length:7},(_,i)=>`<button class="lesson-item" data-action="lesson:${i}" ${unlocked(i)?'':'disabled'}><span class="lesson-num">${state.lessons[i]?'✓':i+1}</span><span class="lesson-text"><strong>Урок ${i+1}</strong><small>${state.lessons[i]?'Пройден · можно повторить':unlocked(i)?'Открыт':'Откроется после прошлого теста'}</small></span><span class="lesson-chars arabic" lang="ar" dir="rtl">${LETTERS.slice(i*4,i*4+4).map(l=>l.char).join(' ')}</span></button>`).join('')}</div>`;
+  app.innerHTML = `<h1 class="page-title">Уроки</h1><div class="lesson-banner"><div><h2>От буквы к слову</h2><p>7 уроков по 4 буквы</p></div><img src="assets/notebook.png" alt=""></div><div class="lesson-list">${Array.from({length:7},(_,i)=>lessonRow(i)).join('')}</div><p class="home-note">Следующий урок открывается после 10 верных ответов из 12.</p>`;
 }
 function renderLesson() {
   if (!unlocked(lessonIndex)) {view='lessons';render();return;}
@@ -175,7 +196,7 @@ function nextReview() {
 function renderWords() {
   if(!wordsUnlocked()){view='home';render();return;}
   const w=WORDS[wordIndex];
-  app.innerHTML=`<p class="eyebrow">ПЕРВЫЕ 10 СЛОВ</p><h1 class="page-title">Читаем слово</h1><p class="lead">Слово читается справа налево. Нажмите, чтобы увидеть перевод.</p><button class="card flashcard" data-action="word-flip"><span class="word-display arabic" lang="ar" dir="rtl">${w.arabic}</span><span class="word-parts" lang="ar" dir="rtl">${w.parts.map(p=>`<span class="word-part arabic" lang="ar" dir="rtl">${p}</span>`).join('')}</span>${wordRevealed?`<span class="translation">${w.translation}</span>`:`<span class="hint">Нажмите для перевода</span>`}</button><div class="card-controls"><button class="small-button secondary" data-action="word-prev" ${wordIndex===0?'disabled':''}>← Назад</button><span class="counter">${wordIndex+1} / 10</span><button class="small-button" data-action="word-next" ${wordIndex===9?'disabled':''}>Дальше →</button></div>`;
+  app.innerHTML=`<div class="page-heading"><h1 class="page-title">Первые слова</h1><span class="counter">${wordIndex+1} / 10</span></div><div class="word-banner"><strong>Читаем справа налево</strong><img src="assets/book.png" alt=""></div><button class="card flashcard word-card" data-action="word-flip"><span class="word-display arabic" lang="ar" dir="rtl">${w.arabic}</span><span class="word-parts" lang="ar" dir="rtl">${w.parts.map(p=>`<span class="word-part arabic" lang="ar" dir="rtl">${p}</span>`).join('')}</span>${wordRevealed?`<span class="translation">${w.translation}</span><span class="hint">Нажмите, чтобы скрыть перевод</span>`:`<span class="translation">Показать перевод</span><span class="hint">Сначала попробуйте прочитать слово</span>`}</button><div class="card-controls word-controls"><button class="small-button secondary" data-action="word-prev" ${wordIndex===0?'disabled':''}>Назад</button><span class="counter">${wordIndex+1} / 10</span><button class="small-button" data-action="word-next" ${wordIndex===9?'disabled':''}>Дальше</button></div>`;
 }
 function newExercise() {
   const candidates=WORDS.filter(w=>w.parts.some(p=>LETTERS.some(l=>l.char===p)));
@@ -209,7 +230,8 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-action],[data-view]');if(!el || el.disabled)return;
   if(el.dataset.view){go(el.dataset.view);return;}
   const action=el.dataset.action;
-  if(action.startsWith('lesson:'))go(action);
+  if(action==='current-lesson'){if(state.session && state.session.phase!=='result')go(state.session.review?'review':'test');else{const next=state.lessons.findIndex(v=>!v);go(`lesson:${next<0?6:next}`);}}
+  else if(action.startsWith('lesson:'))go(action);
   else if(action==='flip'){cardFlipped=!cardFlipped;render();}
   else if(action==='card-next'||action==='card-prev'){cardIndex+=action==='card-next'?1:-1;cardFlipped=false;render();}
   else if(action==='lesson-next'){if(lessonCard<3){lessonCard++;render();}else startTest();}
@@ -227,6 +249,4 @@ document.addEventListener('click',e=>{
   else go(action);
 });
 if(state.session && state.session.phase!=='result'){if(state.session.review)view='review';else{view='test';lessonIndex=state.session.lesson;}}
-const navPaths=['<path d="m3 10 9-7 9 7v10H7V10m3 10v-7h4v7"/>','<rect x="6" y="4" width="14" height="17" rx="2"/><path d="M3 17V3h13M10 9h6m-6 4h6"/>','<path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15"/>','<path d="M4 20V10m8 10V4m8 16v-7"/>'];
-document.querySelectorAll('.nav-icon').forEach((el,i)=>el.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${navPaths[i]}</svg>`);
 render();
