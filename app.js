@@ -103,7 +103,7 @@ function renderHome() {
 }
 function renderCards() {
   const l = LETTERS[cardIndex];
-  app.innerHTML = `<div class="cards-heading"><h1 class="page-title">Карточки</h1><span class="counter">${cardIndex+1} / 28</span></div>
+  app.innerHTML = `<div class="cards-heading"><button class="cards-back" data-view="home" aria-label="На главную">${icon('chevron-left')}</button><h1 class="page-title">Карточки</h1><span class="counter">${cardIndex+1} / 28</span></div>
     <div class="flashcard-wrap"><img class="cards-decoration" src="assets/cards.png" alt=""><button class="card flashcard" data-action="flip" aria-label="Перевернуть карточку">${cardFlipped?`${ar(l.char,'big-letter')}<div class="name">${l.name}</div>${cardForms(l)}`:`${ar(l.char,'big-letter')}<span class="hint">Нажмите, чтобы перевернуть</span>`}</button></div>
     <div class="card-controls"><button class="small-button secondary" data-action="card-prev" ${cardIndex===0?'disabled':''}>Назад</button><button class="small-button" data-action="card-next" ${cardIndex===27?'disabled':''}>Дальше</button></div>`;
 }
