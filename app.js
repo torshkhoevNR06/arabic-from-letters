@@ -56,6 +56,7 @@ function button(label, action, secondary=false, disabled=false) { return `<butto
 function cardForms(letter) { return `<div class="forms"><div class="form-cell"><small>В начале</small>${ar(letter.initial)}</div><div class="form-cell"><small>В середине</small>${ar(letter.medial)}</div><div class="form-cell"><small>В конце</small>${ar(letter.final)}</div></div>`; }
 function updateNav() { document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.view === (view==='lesson'||view==='test'?'lessons':view))); }
 function render() {
+  const previousView = app.dataset.renderedView;
   updateNav();
   if (view === 'home') renderHome();
   else if (view === 'cards') renderCards();
@@ -87,6 +88,11 @@ function render() {
     }
   }
   lucide.createIcons({attrs:{'stroke-width':1.75,'aria-hidden':'true'}});
+  app.dataset.renderedView = view;
+  if (previousView && previousView !== view && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    app.getAnimations().forEach(animation=>animation.cancel());
+    app.animate([{opacity:.55,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:240,easing:'cubic-bezier(.16,1,.3,1)'});
+  }
 }
 function renderHome() {
   const completed = state.lessons.filter(Boolean).length;
@@ -97,9 +103,9 @@ function renderHome() {
 }
 function renderCards() {
   const l = LETTERS[cardIndex];
-  app.innerHTML = `<p class="eyebrow">АЛФАВИТ · 28 БУКВ</p><h1 class="page-title">Карточки</h1><p class="lead">Нажмите на карточку, чтобы увидеть название и формы буквы.</p>
-    <button class="card flashcard" data-action="flip" aria-label="Перевернуть карточку">${cardFlipped?`${ar(l.char,'big-letter')}<div class="name">${l.name}</div>${cardForms(l)}`:`${ar(l.char,'big-letter')}<span class="hint">Нажмите, чтобы перевернуть</span>`}</button>
-    <div class="card-controls"><button class="small-button secondary" data-action="card-prev" ${cardIndex===0?'disabled':''}>← Назад</button><span class="counter">${cardIndex+1} / 28</span><button class="small-button" data-action="card-next" ${cardIndex===27?'disabled':''}>Дальше →</button></div>`;
+  app.innerHTML = `<div class="cards-heading"><h1 class="page-title">Карточки</h1><span class="counter">${cardIndex+1} / 28</span></div>
+    <div class="flashcard-wrap"><img class="cards-decoration" src="assets/cards.png" alt=""><button class="card flashcard" data-action="flip" aria-label="Перевернуть карточку">${cardFlipped?`${ar(l.char,'big-letter')}<div class="name">${l.name}</div>${cardForms(l)}`:`${ar(l.char,'big-letter')}<span class="hint">Нажмите, чтобы перевернуть</span>`}</button></div>
+    <div class="card-controls"><button class="small-button secondary" data-action="card-prev" ${cardIndex===0?'disabled':''}>Назад</button><button class="small-button" data-action="card-next" ${cardIndex===27?'disabled':''}>Дальше</button></div>`;
 }
 function renderLessons() {
   app.innerHTML = `<h1 class="page-title">Уроки</h1><div class="lesson-banner"><div><h2>От буквы к слову</h2><p>7 уроков по 4 буквы</p></div><img src="assets/notebook.png" alt=""></div><div class="lesson-list">${Array.from({length:7},(_,i)=>lessonRow(i)).join('')}</div><p class="home-note">Следующий урок открывается после 10 верных ответов из 12.</p>`;
@@ -217,7 +223,7 @@ function renderExercise() {
 }
 function renderProgress() {
   const learned=state.lessons.filter(Boolean).length*4,hard=hardIds();
-  app.innerHTML=`<p class="eyebrow">ВАШ ПУТЬ</p><h1 class="page-title">Прогресс</h1><p class="lead">Данные сохраняются на этом устройстве.</p><div class="stat-row"><div class="stat"><strong>${learned}/28</strong><small>букв в пройденных уроках</small></div><div class="stat"><strong>${hard.length}</strong><small>трудных букв</small></div><div class="stat"><strong>${streakDays()}</strong><small>дней подряд</small></div></div><p class="section-label">ТРЕБУЮТ ПОВТОРЕНИЯ</p>${hard.length?`<div class="hard-list">${hard.map(id=>`<span class="hard-pill arabic" title="${LETTERS[id].name}: ${state.stats[id].errors} ошибок, ${state.stats[id].streak}/3 верно подряд" lang="ar" dir="rtl">${LETTERS[id].char}</span>`).join('')}</div>`:'<p class="muted">Пока таких букв нет.</p>'}<div class="actions">${button('Повторить трудные','review',true)}</div><p class="section-label">ДАННЫЕ НА ЭТОМ УСТРОЙСТВЕ</p><p class="muted">Если очистить данные браузера, прогресс удалится.</p>${button('Начать заново','reset',true)}`;
+  app.innerHTML=`<p class="eyebrow">ВАШ ПУТЬ</p><h1 class="page-title">Прогресс</h1><p class="lead">Данные сохраняются на этом устройстве.</p><div class="stat-row"><div class="stat"><strong>${learned}/28</strong><small>букв в пройденных уроках</small></div><div class="stat"><strong>${hard.length}</strong><small>трудных букв</small></div><div class="stat"><strong>${streakDays()}</strong><small>дней подряд</small></div></div><p class="section-label">ТРЕБУЮТ ПОВТОРЕНИЯ</p><div class="card review-panel">${hard.length?`<div class="hard-list">${hard.map(id=>`<span class="hard-pill arabic" title="${LETTERS[id].name}: ${state.stats[id].errors} ошибок, ${state.stats[id].streak}/3 верно подряд" lang="ar" dir="rtl">${LETTERS[id].char}</span>`).join('')}</div>`:'<p class="muted">Пока таких букв нет.</p>'}<div class="actions">${button('Повторить трудные','review')}</div></div><p class="section-label">ДАННЫЕ НА ЭТОМ УСТРОЙСТВЕ</p><p class="muted">Если очистить данные браузера, прогресс удалится.</p>${button('Начать заново','reset',true)}`;
 }
 function go(target) {
   if(target.startsWith('lesson:')){lessonIndex=Number(target.split(':')[1]);lessonCard=0;view='lesson';}
@@ -247,6 +253,12 @@ document.addEventListener('click',e=>{
   else if(action.startsWith('exercise-answer:')){exercise.selected=Number(action.split(':')[1]);exercise.answered=true;activeDay();save();render();}
   else if(action==='reset'){if(confirm('Удалить весь прогресс и начать заново?')){Object.assign(state,freshState());save();go('home');}}
   else go(action);
+});
+document.addEventListener('click',e=>{
+  const action=e.target.closest('[data-action]')?.dataset.action;
+  if (!['flip','card-next','card-prev','lesson-next','lesson-prev','word-flip','word-next','word-prev','test-next','review-next'].includes(action) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const element=app.querySelector('.flashcard,.lesson-card,.quiz-stage');
+  if(element) element.animate([{opacity:.7,transform:'translateY(7px) scale(.99)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.16,1,.3,1)'});
 });
 if(state.session && state.session.phase!=='result'){if(state.session.review)view='review';else{view='test';lessonIndex=state.session.lesson;}}
 render();
