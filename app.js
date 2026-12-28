@@ -64,12 +64,13 @@ function render() {
   else if (view === 'words') renderWords();
   else if (view === 'exercise') renderExercise();
   else if (view === 'progress') renderProgress();
+  app.querySelectorAll('.eyebrow').forEach(el=>el.remove());
 }
 function renderHome() {
   const completed = state.lessons.filter(Boolean).length;
   const next = state.lessons.findIndex(v => !v);
   app.innerHTML = `<p class="eyebrow">НАЧНИ С ОДНОЙ БУКВЫ</p><h1 class="page-title">Читать начинается<br>с малого.</h1><p class="lead">Спокойный путь от алфавита к первым десяти словам. Учитесь в своём темпе.</p>
-    <section class="hero"><p class="eyebrow">ВАШ ПУТЬ · ${completed} ИЗ 7 УРОКОВ</p><h2>${completed===7?'Все уроки пройдены':'Урок '+(next+1)+' ждёт вас'}</h2><p>${completed===7?'Попробуйте прочитать первые слова и повторить трудные буквы.':'Четыре буквы, короткие карточки и тест без спешки.'}</p>${button(completed===7?'Открыть слова':'Продолжить урок',completed===7?'words':`lesson:${next}`)}</section>
+    <section class="hero"><div class="hero-letter" lang="ar" dir="rtl">${LETTERS[Math.max(0,next)*4+1].char}</div><span class="lesson-meta">Пройдено ${completed} из 7 уроков</span><h2>${completed===7?'Все уроки пройдены':'Урок '+(next+1)+' ждёт вас'}</h2><p>${completed===7?'Попробуйте прочитать первые слова и повторить трудные буквы.':'Четыре буквы, короткие карточки и тест без спешки.'}</p>${button(completed===7?'Открыть слова':'Продолжить урок',completed===7?'words':`lesson:${next}`)}</section>
     <div class="grid-2"><button class="tile" data-view="cards"><span class="tile-icon">▤</span><strong>Все карточки</strong><small>28 букв и их формы</small></button><button class="tile" data-view="review"><span class="tile-icon">↺</span><strong>Повторить трудные</strong><small>${hardIds().length} букв для тренировки</small></button></div>
     <p class="section-label">ПОСЛЕ СЕДЬМОГО УРОКА</p><div class="grid-2"><button class="tile" data-view="words" ${wordsUnlocked()?'':'disabled'}><span class="tile-icon">◇</span><strong>Первые слова</strong><small>10 слов с переводом</small></button><button class="tile" data-view="exercise" ${wordsUnlocked()?'':'disabled'}><span class="tile-icon">⌕</span><strong>Найди букву</strong><small>Наше упражнение</small></button></div>`;
 }
@@ -226,4 +227,6 @@ document.addEventListener('click',e=>{
   else go(action);
 });
 if(state.session && state.session.phase!=='result'){if(state.session.review)view='review';else{view='test';lessonIndex=state.session.lesson;}}
+const navPaths=['<path d="m3 10 9-7 9 7v10H7V10m3 10v-7h4v7"/>','<rect x="6" y="4" width="14" height="17" rx="2"/><path d="M3 17V3h13M10 9h6m-6 4h6"/>','<path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15"/>','<path d="M4 20V10m8 10V4m8 16v-7"/>'];
+document.querySelectorAll('.nav-icon').forEach((el,i)=>el.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${navPaths[i]}</svg>`);
 render();
