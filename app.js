@@ -89,6 +89,12 @@ function render() {
   }
   lucide.createIcons({attrs:{'stroke-width':1.75,'aria-hidden':'true'}});
   app.dataset.renderedView = view;
+  if (previousView && previousView !== view && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    [...app.children].forEach(element => element.animate(
+      [{opacity:.7,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],
+      {duration:260,easing:'cubic-bezier(.16,1,.3,1)'}
+    ));
+  }
 }
 function renderHome() {
   const completed = state.lessons.filter(Boolean).length;
