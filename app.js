@@ -53,7 +53,7 @@ function ar(text, extra='') { return `<span class="arabic ${extra}" lang="ar" di
 function icon(name) { return `<i data-lucide="${name}" aria-hidden="true"></i>`; }
 function lessonRow(i) { return `<button class="lesson-item" data-action="lesson:${i}" aria-label="Урок ${i+1}${state.lessons[i]?', пройден':unlocked(i)?', открыт':', после прошлого теста'}" ${unlocked(i)?'':'disabled'}><span class="lesson-num">${icon('badge')}<span>${i+1}</span></span><span class="lesson-text"><strong>Урок ${i+1}</strong><span class="lesson-chars arabic" lang="ar" dir="rtl">${LETTERS.slice(i*4,i*4+4).map(l=>l.char).join(' ')}</span></span><span class="lesson-end">${icon(state.lessons[i]?'check':unlocked(i)?'play':'lock-keyhole')}</span></button>`; }
 function button(label, action, secondary=false, disabled=false) { return `<button class="${secondary?'button secondary':'button'}" data-action="${action}" ${disabled?'disabled':''}>${label}</button>`; }
-function cardForms(letter) { return `<div class="forms"><div class="form-cell"><small>В начале</small>${ar(letter.initial)}</div><div class="form-cell"><small>В середине</small>${ar(letter.medial)}</div><div class="form-cell"><small>В конце</small>${ar(letter.final)}</div></div>`; }
+function cardForms(letter) { return `<div class="forms"><strong class="forms-title">Формы написания</strong><div class="form-cell"><small>В начале</small>${ar(letter.initial)}</div><div class="form-cell"><small>В середине</small>${ar(letter.medial)}</div><div class="form-cell"><small>В конце</small>${ar(letter.final)}</div></div>`; }
 function updateNav() { document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.view === (view==='lesson'||view==='test'?'lessons':view))); }
 function render() {
   const previousView = app.dataset.renderedView;
@@ -104,7 +104,7 @@ function renderHome() {
 function renderCards() {
   const l = LETTERS[cardIndex];
   app.innerHTML = `<div class="cards-heading"><button class="cards-back" data-view="home" aria-label="На главную">${icon('chevron-left')}</button><h1 class="page-title">Карточки</h1><span class="counter">${cardIndex+1} / 28</span></div>
-    <div class="flashcard-wrap"><img class="cards-decoration" src="assets/cards.png" alt=""><button class="card flashcard" data-action="flip" aria-label="Перевернуть карточку">${cardFlipped?`${ar(l.char,'big-letter')}<div class="name">${l.name}</div>${cardForms(l)}`:`${ar(l.char,'big-letter')}<span class="hint">Нажмите, чтобы перевернуть</span>`}</button></div>
+    <div class="flashcard-wrap"><img class="cards-decoration" src="assets/cards.png" alt=""><button class="card flashcard ${cardFlipped?'is-flipped':''}" data-action="flip" aria-label="Перевернуть карточку">${cardFlipped?`${ar(l.char,'big-letter')}<div class="name">${l.name}</div>${cardForms(l)}`:`${ar(l.char,'big-letter')}<span class="hint">Нажмите, чтобы перевернуть</span>`}</button></div>
     <div class="card-controls"><button class="small-button secondary" data-action="card-prev" ${cardIndex===0?'disabled':''}>Назад</button><button class="small-button" data-action="card-next" ${cardIndex===27?'disabled':''}>Дальше</button></div>`;
 }
 function renderLessons() {
@@ -113,7 +113,10 @@ function renderLessons() {
 function renderLesson() {
   if (!unlocked(lessonIndex)) {view='lessons';render();return;}
   const l = LETTERS[lessonIndex*4+lessonCard];
-  app.innerHTML = `<p class="eyebrow">УРОК ${lessonIndex+1} · КАРТОЧКИ</p><h1 class="page-title">Знакомство с буквами</h1><p class="lead">Посмотрите на форму буквы в разных местах слова.</p><div class="lesson-step">Буква ${lessonCard+1} из 4</div><div class="card lesson-card"><div class="big-letter arabic" lang="ar" dir="rtl">${l.char}</div><div class="name">${l.name}</div>${cardForms(l)}</div><div class="actions">${button('← Назад','lesson-prev',true,lessonCard===0)}${button(lessonCard===3?'Начать тест':'Следующая буква →','lesson-next')}</div>`;
+  const previousProgress = app.querySelector('.lesson-progress-fill')?.style.width;
+  app.innerHTML = `<p class="eyebrow">УРОК ${lessonIndex+1} · КАРТОЧКИ</p><h1 class="page-title">Знакомство с буквами</h1><p class="lead">Посмотрите на форму буквы в разных местах слова.</p><div class="lesson-progress" role="progressbar" aria-label="Буквы урока" aria-valuemin="0" aria-valuemax="4" aria-valuenow="${lessonCard+1}"><div class="lesson-progress-track"><span class="lesson-progress-fill" style="width:${(lessonCard+1)*25}%"></span></div><span class="lesson-progress-label">БУКВА ${String(lessonCard+1).padStart(2,'0')} / 04</span></div><div class="card lesson-card"><div class="big-letter arabic" lang="ar" dir="rtl">${l.char}</div><div class="name">${l.name}</div>${cardForms(l)}</div><div class="actions">${button('← Назад','lesson-prev',true,lessonCard===0)}${button(lessonCard===3?'Начать тест':'Следующая буква →','lesson-next')}</div>`;
+  const fill = app.querySelector('.lesson-progress-fill');
+  if (previousProgress && !matchMedia('(prefers-reduced-motion: reduce)').matches) fill.animate([{width:previousProgress},{width:fill.style.width}],{duration:280,easing:'cubic-bezier(.16,1,.3,1)'});
 }
 function shuffle(items) { for (let i=items.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [items[i],items[j]]=[items[j],items[i]]; } return items; }
 function startTest() {
